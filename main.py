@@ -192,8 +192,7 @@ class RoomManager:
 manager = RoomManager()
 
 app = FastAPI(title="Garabato Criollo", version="1.0.0")
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
-
+app.mount("/static", StaticFiles(directory="."), name="static")
 
 def _round_kind_for(round_idx: int) -> str:
     if round_idx == 0:
