@@ -25,7 +25,7 @@ from prompts import PLAYER_AVATARS, get_prompt_suggestions, get_random_prompt
 from video_exporter import export_chain_to_mp4
 
 BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR / "static"
+STATIC_DIR = BASE_DIR
 EXPORT_DIR = Path(tempfile.gettempdir()) / "garabato_criollo_exports"
 EXPORT_DIR.mkdir(parents=True, exist_ok=True)
 
