@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Garabato Criollo — Teléfono Descompuesto Ecuatoriano</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 15% 15%, rgba(250, 204, 21, 0.14), transparent 40%),
+                  radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.22), transparent 45%),
+                  radial-gradient(circle at 50% 90%, rgba(239, 68, 68, 0.14), transparent 45%),
+                  #0b1120;
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+    #draw-canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+    }
+    .tricolor-bar {
+      height: 5px;
+      background: linear-gradient(90deg, #facc15 0%, #facc15 50%, #2563eb 50%, #2563eb 75%, #ef4444 75%, #ef4444 100%);
+    }
+    .pop-in {
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .color-swatch.active {
+      transform: scale(1.18);
+      box-shadow: 0 0 0 3px #0f172a, 0 0 0 5px #facc15;
+    }
+    .tool-btn.active {
+      background-color: #facc15;
+      color: #0f172a;
+      border-color: #fde047;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-yellow-400 selection:text-slate-900">
+  <div class="tricolor-bar fixed top-0 left-0 right-0 z-50"></div>
+
+  <!-- Toast global -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs sm:max-w-sm"></div>
+
+  <!-- Barra superior -->
+  <header class="pt-3 px-4 pb-2 max-w-5xl mx-auto flex items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-yellow-400 via-blue-600 to-red-500 p-0.5 shadow-lg shadow-yellow-500/10">
+        <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-xl">🎨</div>
+      </div>
+      <div>
+        <div class="font-display font-bold text-lg sm:text-xl leading-none tracking-tight">
+          Garabato <span class="text-yellow-400">Criollo</span>
+        </div>
+        <div class="text-[11px] text-slate-400 font-medium">Teléfono descompuesto ecuatoriano</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span id="header-room-badge" class="hidden px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-xs font-bold tracking-wider text-yellow-300">
+        SALA: <span id="header-room-code"></span>
+      </span>
+      <button id="btn-sound-toggle" type="button" title="Activar o silenciar sonidos"
+        class="w-9 h-9 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-base transition active:scale-95">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 pb-10 pt-2">
+
+    <!-- 1. PANTALLA DE INICIO -->
+    <section id="screen-home" class="pop-in max-w-xl mx-auto mt-4 sm:mt-8">
+      <div class="bg-slate-900/85 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl">
+        <div class="text-center mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-yellow-400/15 border border-yellow-400/30 text-yellow-300 text-xs font-bold uppercase tracking-wider mb-3">
+            🇪🇨 Edición Pana
+          </span>
+          <h1 class="text-3xl sm:text-4xl font-display font-bold text-white">
+            Dibuja, adivina y vacila
+          </h1>
+          <p class="text-slate-400 text-sm sm:text-base mt-1.5">
+            Escribe frases bien criollas, pásalas a tus panas y exporta el caos en video vertical para TikTok o Reels.
+          </p>
+        </div>
+
+        <!-- Nombre y Avatar -->
+        <div class="space-y-4 mb-6">
+          <div>
+            <label for="input-name" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              Tu apodo criollo
+            </label>
+            <input id="input-name" type="text" maxlength="20" placeholder="Ej: El Chulla, Ñaña, Don Pepito..."
+              class="w-full px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 outline-none text-white placeholder-slate-500 font-semibold transition" />
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Elige tu avatar</span>
+              <span id="selected-avatar-preview" class="text-lg">🦙</span>
+            </div>
+            <div id="avatar-grid" class="grid grid-cols-8 gap-1.5 sm:gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Botones Crear / Unirse -->
+        <div class="grid grid-cols-1 gap-3">
+          <button id="btn-create-room" type="button"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-display font-bold text-lg shadow-lg shadow-yellow-500/20 transition active:scale-[0.98] flex items-center justify-center gap-2">
+            <span>✨ Crear Sala Nueva</span>
+          </button>
+
+          <div class="relative flex items-center py-1">
+            <div class="flex-grow border-t border-slate-800"></div>
+            <span class="mx-3 text-xs font-bold text-slate-500 uppercase">o únete con código</span>
+            <div class="flex-grow border-t border-slate-800"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="input-room-code" type="text" maxlength="8" placeholder="CÓDIGO (ej: K9P4X)"
+              class="flex-1 px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-blue-400 focus:ring-2 focus:ring-blue-400/20 outline-none text-white placeholder-slate-500 font-bold uppercase tracking-widest text-center transition" />
+            <button id="btn-join-room" type="button"
+              class="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-display font-bold text-base shadow-lg shadow-blue-600/25 transition active:scale-[0.98]">
+              Entrar
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SALA DE ESPERA (LOBBY) -->
+    <section id="screen-lobby" class="hidden pop-in max-w-3xl mx-auto mt-3 sm:mt-6">
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <!-- Info de sala y jugadores -->
+        <div class="md:col-span-3 bg-slate-900/85 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Código de la Sala</div>
+              <div id="lobby-room-code" class="font-display text-3xl sm:text-4xl font-bold tracking-widest text-yellow-400">-----</div>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-copy-code" type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition active:scale-95">
+                📋 Código
+              </button>
+              <button id="btn-copy-link" type="button"
+                class="px-3.5 py-2 rounded-xl bg-blue-600/90 hover:bg-blue-500 text-xs font-bold text-white transition active:scale-95">
+                🔗 Copiar enlace
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-bold text-lg text-white">Panas en la sala</h2>
+              <span id="lobby-player-count" class="px-2.5 py-0.5 rounded-full bg-slate-800 text-xs font-bold text-slate-300">0/12</span>
+            </div>
+            <div id="lobby-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Configuración y arranque -->
+        <div class="md:col-span-2 bg-slate-900/85 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <h2 class="font-display font-bold text-lg text-white flex items-center gap-2">
+              ⚙️ Reglas del vacile
+            </h2>
+
+            <div>
+              <label for="select-draw-time" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Tiempo para dibujar
+              </label>
+              <select id="select-draw-time"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white outline-none focus:border-yellow-400 disabled:opacity-60">
+                <option value="45">45 segundos (Rápido)</option>
+                <option value="60">60 segundos</option>
+                <option value="75" selected>75 segundos (Recomendado)</option>
+                <option value="90">90 segundos</option>
+                <option value="120">120 segundos (Obra de arte)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="select-write-time" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                Tiempo para escribir / adivinar
+              </label>
+              <select id="select-write-time"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white outline-none focus:border-yellow-400 disabled:opacity-60">
+                <option value="30">30 segundos</option>
+                <option value="45" selected>45 segundos (Recomendado)</option>
+                <option value="60">60 segundos</option>
+              </select>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 leading-relaxed">
+              💡 <strong class="text-slate-200">Cómo funciona:</strong> Todos inventan una frase criolla, luego dibujan la del pana y adivinan lo que el otro dibujó. ¡Al final se arma el álbum y el video vertical!
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <button id="btn-start-game" type="button"
+              class="hidden w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-display font-bold text-lg shadow-lg shadow-emerald-500/20 transition active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed">
+              🚀 ¡Empezar Partida!
+            </button>
+            <div id="lobby-wait-msg" class="text-center text-xs font-semibold text-slate-400 py-2">
+              Esperando al anfitrión para empezar...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PANTALLA DE JUEGO -->
+    <section id="screen-play" class="hidden pop-in max-w-4xl mx-auto mt-2">
+      <!-- HUD de Ronda -->
+      <div class="bg-slate-900/90 backdrop-blur border border-slate-800 rounded-2xl px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2.5">
+          <span id="play-round-badge" class="px-3 py-1 rounded-xl bg-blue-600/25 border border-blue-500/40 text-blue-200 text-xs font-extrabold uppercase tracking-wider">
+            Ronda 1 / 3
+          </span>
+          <span id="play-kind-label" class="font-display font-bold text-sm sm:text-base text-white">
+            Frase Inicial
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="play-progress-pill" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs font-bold text-slate-300">
+            0/0 listos
+          </span>
+          <div id="play-timer-pill" class="px-3.5 py-1 rounded-xl bg-slate-950 border border-slate-700 font-display font-bold text-base sm:text-lg text-yellow-400 tabular-nums min-w-[68px] text-center">
+            00s
+          </div>
+        </div>
+      </div>
+
+      <!-- 3A. Sub-vista: Escribir Frase Inicial -->
+      <div id="view-prompt" class="hidden bg-slate-900/85 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl max-w-2xl mx-auto mt-4">
+        <div class="text-center mb-5">
+          <div class="text-3xl mb-1">✍️</div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">Lanza una frase bien criolla</h2>
+          <p class="text-slate-400 text-sm mt-1">Algo chistoso o difícil para que otro pana lo intente dibujar.</p>
+        </div>
+
+        <div class="space-y-4">
+          <textarea id="input-prompt" rows="3" maxlength="160"
+            placeholder="Ej: Un encebollado con harto chifle curando el chuchaqui..."
+            class="w-full p-4 rounded-2xl bg-slate-950 border border-slate-700 focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 outline-none text-white text-base sm:text-lg font-semibold resize-none transition"></textarea>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Ideas criollas al azar</span>
+              <button id="btn-more-prompts" type="button"
+                class="text-xs font-bold text-yellow-400 hover:text-yellow-300 flex items-center gap-1 transition">
+                🎲 Dame otras ideas
+              </button>
+            </div>
+            <div id="prompt-suggestions" class="flex flex-col gap-2"></div>
+          </div>
+
+          <button id="btn-submit-prompt" type="button"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-400 hover:from-yellow-300 hover:to-amber-300 text-slate-950 font-display font-bold text-lg shadow-lg transition active:scale-[0.98]">
+            🚀 ¡Enviar Frase!
+          </button>
+        </div>
+      </div>
+
+      <!-- 3B. Sub-vista: Pantalla de Dibujo -->
+      <div id="view-draw" class="hidden space-y-3">
+        <!-- Consigna a dibujar -->
+        <div class="bg-gradient-to-r from-slate-900 via-indigo-950/80 to-slate-900 border border-blue-500/30 rounded-2xl px-4 py-3 text-center shadow-lg">
+          <div class="text-[11px] font-bold uppercase tracking-widest text-blue-300 mb-0.5">
+            Dibuja esto (<span id="draw-source-author">Pana</span> escribió):
+          </div>
+          <div id="draw-prompt-text" class="font-display font-bold text-lg sm:text-2xl text-yellow-300 leading-snug">
+            ...
+          </div>
+        </div>
+
+        <!-- Área Canvas + Herramientas -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-2.5 sm:p-4 shadow-2xl">
+          <!-- Canvas contenedor 4:3 responsivo -->
+          <div class="w-full max-w-[760px] mx-auto bg-white rounded-2xl overflow-hidden shadow-inner ring-4 ring-slate-800">
+            <canvas id="draw-canvas" width="800" height="600" class="w-full h-auto block"></canvas>
+          </div>
+
+          <!-- Controles de dibujo -->
+          <div class="mt-3 flex flex-col gap-3 max-w-[760px] mx-auto">
+            <!-- Herramientas + Tamaño + Deshacer + Enviar -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button data-tool="brush" type="button" class="tool-btn active px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 text-xs sm:text-sm font-bold transition">
+                  🖌️ Pincel
+                </button>
+                <button data-tool="fill" type="button" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 text-xs sm:text-sm font-bold transition">
+                  🪣 Relleno
+                </button>
+                <button data-tool="eraser" type="button" class="tool-btn px-3 py-2 rounded-xl border border-slate-700 bg-slate-800 text-xs sm:text-sm font-bold transition">
+                  🧽 Borrador
+                </button>
+              </div>
+
+              <!-- Grosor -->
+              <div class="flex items-center gap-1.5 bg-slate-950/80 px-2.5 py-1.5 rounded-xl border border-slate-800">
+                <span class="text-[11px] text-slate-400 font-bold mr-1 hidden sm:inline">Trazo</span>
+                <button data-size="4" type="button" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center hover:bg-slate-800 transition" title="Fino">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white block"></span>
+                </button>
+                <button data-size="9" type="button" class="size-btn active-size w-7 h-7 rounded-lg bg-slate-700 flex items-center justify-center hover:bg-slate-800 transition" title="Medio">
+                  <span class="w-3 h-3 rounded-full bg-white block"></span>
+                </button>
+                <button data-size="18" type="button" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center hover:bg-slate-800 transition" title="Grueso">
+                  <span class="w-4 h-4 rounded-full bg-white block"></span>
+                </button>
+                <button data-size="30" type="button" class="size-btn w-7 h-7 rounded-lg flex items-center justify-center hover:bg-slate-800 transition" title="Extra grueso">
+                  <span class="w-5 h-5 rounded-full bg-white block"></span>
+                </button>
+              </div>
+
+              <!-- Undo / Redo / Clear -->
+              <div class="flex items-center gap-1.5">
+                <button id="btn-undo" type="button" title="Deshacer (Ctrl+Z)"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition active:scale-95 disabled:opacity-40">
+                  ↩️ Deshacer
+                </button>
+                <button id="btn-redo" type="button" title="Rehacer (Ctrl+Y)"
+                  class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold transition active:scale-95 disabled:opacity-40">
+                  ↪️
+                </button>
+                <button id="btn-clear-canvas" type="button" title="Limpiar todo"
+                  class="px-3 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-300 text-xs sm:text-sm font-bold transition active:scale-95">
+                  🗑️
+                </button>
+              </div>
+            </div>
+
+            <!-- Paleta de colores + Botón listo -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div id="color-palette" class="flex flex-wrap items-center justify-center gap-2 py-1"></div>
+
+              <button id="btn-submit-drawing" type="button"
+                class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-display font-bold text-base shadow-lg shadow-emerald-500/20 transition active:scale-[0.98] whitespace-nowrap">
+                ✅ ¡Listo mi dibujo!
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3C. Sub-vista: Adivinar Dibujo -->
+      <div id="view-guess" class="hidden bg-slate-900/85 border border-slate-800 rounded-3xl p-4 sm:p-7 shadow-2xl max-w-2xl mx-auto">
+        <div class="text-center mb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-red-300">
+            🔍 Obra de <span id="guess-source-author">tu pana</span>
+          </span>
+          <h2 class="font-display text-2xl font-bold text-white">¿Qué rayos es esto?</h2>
+        </div>
+
+        <div class="bg-white rounded-2xl overflow-hidden shadow-lg ring-4 ring-slate-800 mb-4 max-w-lg mx-auto">
+          <img id="guess-drawing-img" src="" alt="Dibujo para adivinar" class="w-full h-auto block" />
+        </div>
+
+        <div class="space-y-3 max-w-lg mx-auto">
+          <input id="input-guess" type="text" maxlength="160"
+            placeholder="Escribe lo que crees que dibujó..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-950 border border-slate-700 focus:border-red-400 focus:ring-2 focus:ring-red-400/20 outline-none text-white font-semibold transition" />
+          <button id="btn-submit-guess" type="button"
+            class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-400 hover:to-rose-400 text-white font-display font-bold text-lg shadow-lg transition active:scale-[0.98]">
+            💬 ¡Enviar Adivinanza!
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D. Sub-vista: Esperando a los demás -->
+      <div id="view-waiting" class="hidden bg-slate-900/85 border border-slate-800 rounded-3xl p-6 sm:p-10 shadow-2xl max-w-xl mx-auto mt-6 text-center">
+        <div class="text-4xl mb-3 animate-bounce">⏳</div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-white">¡Enviado de una!</h2>
+        <p class="text-slate-400 text-sm mt-1 mb-5">Esperando a que terminen los demás panas...</p>
+        <div id="waiting-players-grid" class="flex flex-wrap justify-center gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 4. ÁLBUM DE RESULTADOS -->
+    <section id="screen-reveal" class="hidden pop-in max-w-4xl mx-auto mt-3">
+      <div class="bg-slate-900/85 border border-slate-800 rounded-3xl p-4 sm:p-7 shadow-2xl">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">🎬 Álbum de Resultados</span>
+            <h2 id="reveal-chain-title" class="font-display text-2xl sm:text-3xl font-bold text-white">
+              Historia de ...
+            </h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-back-lobby" type="button"
+              class="hidden px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-white transition active:scale-95">
+              🔄 Jugar otra vez
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector de cadenas -->
+        <div id="reveal-chain-tabs" class="flex flex-wrap gap-2 my-4"></div>
+
+        <!-- Pasos revelados -->
+        <div id="reveal-steps-list" class="space-y-4 my-5"></div>
+
+        <!-- Controles de revelación del anfitrión -->
+        <div id="reveal-host-controls" class="hidden flex-wrap items-center justify-center gap-2.5 pt-3 pb-4 border-t border-slate-800">
+          <button id="btn-prev-chain" type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">
+            ⬅️ Cadena anterior
+          </button>
+          <button id="btn-next-step" type="button"
+            class="px-5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-display font-bold text-sm sm:text-base transition active:scale-95">
+            👀 Revelar siguiente paso
+          </button>
+          <button id="btn-reveal-all" type="button"
+            class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold transition">
+            ⚡ Ver toda la cadena
+          </button>
+          <button id="btn-next-chain" type="button"
+            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-bold transition">
+            Siguiente cadena ➡️
+          </button>
+        </div>
+
+        <!-- Panel de Exportación a Video Vertical 9:16 -->
+        <div class="mt-4 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-950 via-indigo-950/60 to-slate-950 border border-indigo-500/30">
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display font-bold text-lg text-white flex items-center gap-2">
+                📱 Exportar para TikTok / Reels (9:16)
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400">
+                Convierte esta cadena completa en un video vertical MP4 (1080×1920) con música y animaciones.
+              </p>
+            </div>
+            <button id="btn-export-video" type="button"
+              class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 hover:brightness-110 text-white font-display font-bold text-sm sm:text-base shadow-lg transition active:scale-[0.98] whitespace-nowrap">
+              🎬 Generar Video MP4
+            </button>
+          </div>
+
+          <div id="export-status" class="hidden mt-3 text-xs sm:text-sm font-semibold text-yellow-300"></div>
+
+          <div id="export-preview-box" class="hidden mt-4 flex flex-col items-center gap-3">
+            <video id="export-video-player" controls playsinline class="max-h-[460px] rounded-2xl border border-slate-700 shadow-2xl bg-black"></video>
+            <a id="export-download-link" href="#" download
+              class="px-6 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-display font-bold text-sm transition">
+              ⬇️ Descargar MP4 Vertical
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
